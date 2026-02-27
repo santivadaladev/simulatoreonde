@@ -1,0 +1,413 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ONDE</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Playfair+Display:ital@1&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #020a12;
+    --panel: rgba(255,255,255,0.03);
+    --border: rgba(255,255,255,0.07);
+    --accent: #00d4ff;
+    --accent2: #0066ff;
+    --text: #c8dbe8;
+    --muted: #3a5a70;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Space Mono', monospace;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 20px 36px;
+    border-bottom: 1px solid var(--border);
+    flex-shrink: 0;
+  }
+
+  .logo {
+    font-family: 'Playfair Display', serif;
+    font-style: italic;
+    font-size: 22px;
+    color: var(--accent);
+    letter-spacing: 2px;
+  }
+
+  .tag {
+    font-size: 9px;
+    letter-spacing: 4px;
+    color: var(--muted);
+    text-transform: uppercase;
+  }
+
+  canvas {
+    display: block;
+    flex: 1;
+    width: 100%;
+  }
+
+  .controls {
+    padding: 20px 36px;
+    border-top: 1px solid var(--border);
+    display: flex;
+    gap: 32px;
+    align-items: center;
+    flex-wrap: wrap;
+    flex-shrink: 0;
+    background: rgba(0,0,0,0.4);
+  }
+
+  .ctrl-group {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 140px;
+  }
+
+  .ctrl-label {
+    font-size: 8px;
+    letter-spacing: 4px;
+    color: var(--muted);
+    text-transform: uppercase;
+    display: flex;
+    justify-content: space-between;
+  }
+
+  .ctrl-val {
+    color: var(--accent);
+  }
+
+  input[type=range] {
+    -webkit-appearance: none;
+    width: 100%;
+    height: 2px;
+    background: var(--border);
+    outline: none;
+    cursor: pointer;
+  }
+  input[type=range]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    background: var(--accent);
+    box-shadow: 0 0 8px var(--accent);
+  }
+  input[type=range]::-webkit-slider-thumb:hover {
+    box-shadow: 0 0 16px var(--accent);
+  }
+
+  .presets {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .preset-btn {
+    font-family: 'Space Mono', monospace;
+    font-size: 9px;
+    letter-spacing: 2px;
+    padding: 6px 14px;
+    background: none;
+    border: 1px solid var(--border);
+    color: var(--muted);
+    cursor: pointer;
+    transition: all 0.2s;
+    text-transform: uppercase;
+  }
+  .preset-btn:hover, .preset-btn.active {
+    border-color: var(--accent);
+    color: var(--accent);
+    box-shadow: 0 0 12px rgba(0,212,255,0.2);
+  }
+
+  .color-pickers {
+    display: flex;
+    gap: 8px;
+  }
+
+  .color-btn {
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    border: 2px solid transparent;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .color-btn:hover, .color-btn.active {
+    border-color: white;
+    transform: scale(1.2);
+  }
+
+  .sep { width: 1px; height: 50px; background: var(--border); }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">Onde</div>
+  <div class="tag">simulatore · canvas</div>
+  <div class="tag" id="fps">60 fps</div>
+</header>
+
+<canvas id="c"></canvas>
+
+<div class="controls">
+  <div class="ctrl-group">
+    <div class="ctrl-label">Ampiezza <span class="ctrl-val" id="vAmp">80</span></div>
+    <input type="range" id="sAmp" min="10" max="200" value="80">
+  </div>
+
+  <div class="ctrl-group">
+    <div class="ctrl-label">Lunghezza <span class="ctrl-val" id="vLen">120</span></div>
+    <input type="range" id="sLen" min="40" max="400" value="120">
+  </div>
+
+  <div class="ctrl-group">
+    <div class="ctrl-label">Velocità <span class="ctrl-val" id="vSpd">2</span></div>
+    <input type="range" id="sSpd" min="1" max="20" value="2" step="0.5">
+  </div>
+
+  <div class="ctrl-group">
+    <div class="ctrl-label">Onde <span class="ctrl-val" id="vLayers">4</span></div>
+    <input type="range" id="sLayers" min="1" max="8" value="4" step="1">
+  </div>
+
+  <div class="ctrl-group">
+    <div class="ctrl-label">Disturbo <span class="ctrl-val" id="vNoise">0.3</span></div>
+    <input type="range" id="sNoise" min="0" max="2" value="0.3" step="0.1">
+  </div>
+
+  <div class="sep"></div>
+
+  <div>
+    <div class="ctrl-label" style="margin-bottom:8px">Tema</div>
+    <div class="color-pickers" id="colorPickers"></div>
+  </div>
+
+  <div class="sep"></div>
+
+  <div>
+    <div class="ctrl-label" style="margin-bottom:8px">Preset</div>
+    <div class="presets" id="presets"></div>
+  </div>
+</div>
+
+<script>
+const canvas = document.getElementById('c');
+const ctx = canvas.getContext('2d');
+
+let W, H;
+function resize() {
+  W = canvas.width = canvas.offsetWidth;
+  H = canvas.height = canvas.offsetHeight;
+}
+resize();
+window.addEventListener('resize', resize);
+
+// Params
+let amp = 80, waveLen = 120, speed = 2, layers = 4, noise = 0.3;
+
+// Themes
+const themes = [
+  { name: 'Ocean', bg: '#020a12', colors: ['#00d4ff','#0066ff','#004499','#001a4d'] },
+  { name: 'Sunset', bg: '#0d0005', colors: ['#ff6b6b','#ff8e53','#ff3cac','#6b0aff'] },
+  { name: 'Forest', bg: '#010a05', colors: ['#00ff9d','#00cc7a','#009955','#006633'] },
+  { name: 'Lava', bg: '#0a0200', colors: ['#ff4500','#ff8c00','#ffd700','#ff1493'] },
+  { name: 'Arctic', bg: '#030814', colors: ['#e0f4ff','#a0d8ef','#5bb8f5','#1a6ecc'] },
+];
+
+let currentTheme = 0;
+
+function applyTheme(i) {
+  currentTheme = i;
+  document.querySelectorAll('.color-btn').forEach((b,j) => b.classList.toggle('active', j===i));
+}
+
+// Build color pickers
+const cp = document.getElementById('colorPickers');
+themes.forEach((t,i) => {
+  const b = document.createElement('button');
+  b.className = 'color-btn' + (i===0?' active':'');
+  b.style.background = t.colors[0];
+  b.title = t.name;
+  b.onclick = () => applyTheme(i);
+  cp.appendChild(b);
+});
+
+// Presets
+const presets = [
+  { name: 'calmo', amp:40, waveLen:200, speed:1, layers:3, noise:0.1 },
+  { name: 'mare', amp:80, waveLen:120, speed:2, layers:4, noise:0.3 },
+  { name: 'tempesta', amp:160, waveLen:70, speed:8, layers:6, noise:1.2 },
+  { name: 'sinusoid', amp:90, waveLen:150, speed:3, layers:1, noise:0 },
+];
+
+const presetsEl = document.getElementById('presets');
+presets.forEach((p,i) => {
+  const b = document.createElement('button');
+  b.className = 'preset-btn' + (i===1?' active':'');
+  b.textContent = p.name;
+  b.onclick = () => {
+    amp = p.amp; waveLen = p.waveLen; speed = p.speed; layers = p.layers; noise = p.noise;
+    document.getElementById('sAmp').value = amp;
+    document.getElementById('sLen').value = waveLen;
+    document.getElementById('sSpd').value = speed;
+    document.getElementById('sLayers').value = layers;
+    document.getElementById('sNoise').value = noise;
+    document.getElementById('vAmp').textContent = amp;
+    document.getElementById('vLen').textContent = waveLen;
+    document.getElementById('vSpd').textContent = speed;
+    document.getElementById('vLayers').textContent = layers;
+    document.getElementById('vNoise').textContent = noise;
+    document.querySelectorAll('.preset-btn').forEach((x,j) => x.classList.toggle('active', j===i));
+  };
+  presetsEl.appendChild(b);
+});
+
+// Sliders
+function bindSlider(id, valId, setter) {
+  const s = document.getElementById(id);
+  const v = document.getElementById(valId);
+  s.addEventListener('input', () => { setter(+s.value); v.textContent = s.value; });
+}
+bindSlider('sAmp',    'vAmp',    v => amp = v);
+bindSlider('sLen',    'vLen',    v => waveLen = v);
+bindSlider('sSpd',   'vSpd',    v => speed = v);
+bindSlider('sLayers','vLayers', v => layers = v);
+bindSlider('sNoise', 'vNoise',  v => noise = v);
+
+// Mouse interaction
+let mouseX = -1, mouseY = -1;
+canvas.addEventListener('mousemove', e => {
+  const r = canvas.getBoundingClientRect();
+  mouseX = e.clientX - r.left;
+  mouseY = e.clientY - r.top;
+});
+canvas.addEventListener('mouseleave', () => { mouseX = -1; mouseY = -1; });
+
+// Perlin-ish noise (simple)
+function pseudoNoise(x, t) {
+  return Math.sin(x * 0.02 + t * 0.5) * 0.5
+       + Math.sin(x * 0.05 - t * 0.3) * 0.3
+       + Math.sin(x * 0.1  + t * 0.7) * 0.2;
+}
+
+let t = 0;
+let lastTime = performance.now();
+let frameCount = 0;
+let fpsTime = 0;
+
+function draw(now) {
+  const dt = (now - lastTime) / 16.67;
+  lastTime = now;
+  t += 0.016 * speed * dt;
+  frameCount++;
+  fpsTime += now - (now - dt * 16.67);
+  if (frameCount % 30 === 0) {
+    const fps = Math.round(1000 / (dt * 16.67));
+    document.getElementById('fps').textContent = Math.min(fps, 999) + ' fps';
+  }
+
+  const theme = themes[currentTheme];
+
+  // Background gradient
+  const bgGrad = ctx.createLinearGradient(0, 0, 0, H);
+  bgGrad.addColorStop(0, theme.bg);
+  bgGrad.addColorStop(1, theme.bg + 'aa');
+  ctx.fillStyle = bgGrad;
+  ctx.fillRect(0, 0, W, H);
+
+  // Mouse ripple
+  if (mouseX >= 0) {
+    const rg = ctx.createRadialGradient(mouseX, mouseY, 0, mouseX, mouseY, 180);
+    rg.addColorStop(0, theme.colors[0] + '18');
+    rg.addColorStop(1, 'transparent');
+    ctx.fillStyle = rg;
+    ctx.fillRect(0, 0, W, H);
+  }
+
+  // Draw waves bottom to top
+  for (let l = 0; l < layers; l++) {
+    const ratio = (l + 1) / layers;
+    const yBase = H * (0.35 + ratio * 0.55);
+    const layerAmp = amp * (1 - l * 0.1);
+    const phaseOff = l * 0.8;
+    const freq = (2 * Math.PI) / (waveLen * (1 + l * 0.15));
+    const colorIdx = Math.min(l, theme.colors.length - 1);
+    const alpha = 0.12 + (layers - l) * 0.06;
+
+    ctx.beginPath();
+    ctx.moveTo(0, H);
+
+    for (let x = 0; x <= W; x += 3) {
+      const noiseVal = pseudoNoise(x, t + l) * noise * layerAmp;
+
+      // Mouse distortion
+      let mouseDist = 0;
+      if (mouseX >= 0) {
+        const dx = x - mouseX;
+        mouseDist = Math.exp(-dx * dx / 40000) * (mouseY - yBase) * 0.3;
+      }
+
+      const y = yBase
+        + Math.sin(x * freq + t + phaseOff) * layerAmp
+        + noiseVal
+        + mouseDist;
+
+      x === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+    }
+
+    ctx.lineTo(W, H);
+    ctx.lineTo(0, H);
+    ctx.closePath();
+
+    // Fill gradient
+    const grad = ctx.createLinearGradient(0, yBase - layerAmp, 0, H);
+    grad.addColorStop(0, theme.colors[colorIdx] + Math.round(alpha * 255).toString(16).padStart(2,'0'));
+    grad.addColorStop(1, theme.colors[colorIdx] + '08');
+    ctx.fillStyle = grad;
+    ctx.fill();
+
+    // Crest line
+    ctx.beginPath();
+    for (let x = 0; x <= W; x += 3) {
+      const noiseVal = pseudoNoise(x, t + l) * noise * layerAmp;
+      let mouseDist = 0;
+      if (mouseX >= 0) {
+        const dx = x - mouseX;
+        mouseDist = Math.exp(-dx * dx / 40000) * (mouseY - yBase) * 0.3;
+      }
+      const y = yBase + Math.sin(x * freq + t + phaseOff) * layerAmp + noiseVal + mouseDist;
+      x === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+    }
+    ctx.strokeStyle = theme.colors[colorIdx] + '99';
+    ctx.lineWidth = l === 0 ? 1.5 : 0.8;
+    ctx.stroke();
+  }
+
+  // Scanline overlay
+  for (let y = 0; y < H; y += 4) {
+    ctx.fillStyle = 'rgba(0,0,0,0.04)';
+    ctx.fillRect(0, y, W, 2);
+  }
+
+  requestAnimationFrame(draw);
+}
+
+requestAnimationFrame(draw);
+</script>
+</body>
+</html>
